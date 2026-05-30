@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>TON Clicker</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; }
+  body {
+    background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+    color: white;
+    font-family: 'Arial', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px;
+  }
+  .header {
+    text-align: center;
+    width: 100%;
+  }
+  .coins {
+    font-size: 48px;
+    font-weight: bold;
+    color: #ffd700;
+    text-shadow: 0 0 20px rgba(255,215,0,0.5);
+    margin: 10px 0;
+  }
+  .energy {
+    background: rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 8px 20px;
+    margin: 10px 0;
+    font-size: 18px;
+  }
+  .energy-bar {
+    width: 100%;
+    height: 8px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 4px;
+    margin-top: 5px;
+    overflow: hidden;
+  }
+  .energy-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00ff88, #00b8ff);
+    transition: width 0.3s;
+  }
+  .coin-btn {
+    width: 280px;
+    height: 280px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ffeb3b, #ff9800, #ff5722);
+    border: 8px solid #ffd700;
+    box-shadow: 0 0 50px rgba(255,215,0,0.6), inset 0 0 30px rgba(255,255,255,0.3);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 100px;
+    transition: transform 0.1s;
+    position: relative;
+  }
+  .coin-btn:active {
+    transform: scale(0.95);
+  }
+  .stats {
+    display: flex;
+    gap: 15px;
+    width: 100%;
+  }
+  .stat {
+    flex: 1;
+    background: rgba(255,255,255,0.1);
+    border-radius: 15px;
+    padding: 12px;
+    text-align: center;
+    font-size: 14px;
+  }
+  .stat-value {
+    font-size: 20px;
+    font-weight: bold;
+    color: #ffd700;
+  }
+  .upgrade-btn {
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    border: none;
+    border-radius: 15px;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    margin-top: 10px;
+    cursor: pointer;
+  }
+  .upgrade-btn:disabled {
+    opacity: 0.5;
+  }
+  .plus {
+    position: absolute;
+    color: #ffd700;
+    font-size: 32px;
+    font-weight: bold;
+    pointer-events: none;
+    animation: floatUp 1s forwards;
+  }
+  @keyframes floatUp {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(-150px); opacity: 0; }
+  }
+  h1 {
+    font-size: 24px;
+    color: #ffd700;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>💎 TON CLICKER</h1>
+  <div class="coins" id="coins">0</div>
+  <div class="energy">
+    ⚡ <span id="energy">1000</span> / <span id="maxEnergy">1000</span>
+    <div class="energy-bar"><div class="energy-fill" id="energyFill" style="width:100%"></div></div>
+  </div>
+</div>
+
+<button class="coin-btn" id="clicker">💎</button>
+
+<div style="width:100%">
+  <div class="stats">
+    <div class="stat">
+      <div>💪 За клик</div>
+      <div class="stat-value" id="perClick">1</div>
+    </div>
+    <div class="stat">
+      <div>🏅 Уровень</div>
+      <div class="stat-value" id="level">1</div>
+    </div>
+  </div>
+  <button class="upgrade-btn" id="upgradeBtn">💪 Прокачать клик (100 💎)</button>
+</div>
+
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.expand();
+  tg.setHeaderColor('#1a1a2e');
+
+  let coins = parseInt(localStorage.getItem('coins') || '0');
+  let perClick = parseInt(localStorage.getItem('perClick') || '1');
+  let energy = parseInt(localStorage.getItem('energy') || '1000');
+  let maxEnergy = parseInt(localStorage.getItem('maxEnergy') || '1000');
+  let upgradeLvl = parseInt(localStorage.getItem('upgradeLvl') || '1');
+
+  function save() {
+    localStorage.setItem('coins', coins);
+    localStorage.setItem('perClick', perClick);
+    localStorage.setItem('energy', energy);
+    localStorage.setItem('maxEnergy', maxEnergy);
+    localStorage.setItem('upgradeLvl', upgradeLvl);
+  }
+
+  function getLevel(c) {
+    if (c >= 100000000) return 8;
+    if (c >= 10000000) return 7;
+    if (c >= 1000000) return 6;
+    if (c >= 200000) return 5;
+    if (c >= 50000) return 4;
+    if (c >= 10000) return 3;
+    if (c >= 1000) return 2;
+    return 1;
+  }
+
+  function update() {
+    document.getElementById('coins').textContent = coins.toLocaleString();
+    document.getElementById('energy').textContent = energy;
+    document.getElementById('maxEnergy').textContent = maxEnergy;
+    document.getElementById('perClick').textContent = perClick;
+    document.getElementById('level').textContent = getLevel(coins);
+    document.getElementById('energyFill').style.width = (energy/maxEnergy*100) + '%';
+    const cost = upgradeLvl * 100;
+    document.getElementById('upgradeBtn').textContent = `💪 Прокачать клик (${cost} 💎)`;
+    document.getElementById('upgradeBtn').disabled = coins < cost;
+  }
+
+  document.getElementById('clicker').addEventListener('click', (e) => {
+    if (energy < perClick) {
+      tg.HapticFeedback.notificationOccurred('error');
+      return;
+    }
+    coins += perClick;
+    energy -= perClick;
+    tg.HapticFeedback.impactOccurred('medium');
+
+    // Анимация +N
+    const plus = document.createElement('div');
+    plus.className = 'plus';
+    plus.textContent = '+' + perClick;
+    plus.style.left = (e.offsetX) + 'px';
+    plus.style.top = (e.offsetY) + 'px';
+    e.target.appendChild(plus);
+    setTimeout(() => plus.remove(), 1000);
+
+    update();
+    save();
+  });
+
+  document.getElementById('upgradeBtn').addEventListener('click', () => {
+    const cost = upgradeLvl * 100;
+    if (coins >= cost) {
+      coins -= cost;
+      perClick += 1;
+      upgradeLvl += 1;
+      tg.HapticFeedback.notificationOccurred('success');
+      update();
+      save();
+    }
+  });
+
+  // Восстановление энергии
+  setInterval(() => {
+    if (energy < maxEnergy) {
+      energy = Math.min(maxEnergy, energy + 1);
+      update();
+      save();
+    }
+  }, 1000);
+
+  update();
+</script>
+
+</body>
+                              </html>
